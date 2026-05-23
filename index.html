@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <!-- ═══ META ══════════════════════════════════════════════════════════ -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="WORDLEX — A premium, beautifully crafted Wordle clone. Guess the 5-letter word in 6 tries. Daily challenges, stats, hard mode, hints, and more." />
+  <meta name="keywords" content="wordle, word game, puzzle, daily word, word guessing game" />
+  <meta name="author" content="WORDLEX" />
+  <meta name="theme-color" content="#0a0a0f" />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="WORDLEX — Premium Word Game" />
+  <meta property="og:description" content="Guess the 5-letter word in 6 tries. Daily challenges, stats, hard mode, hints, and more." />
+  <meta property="og:image" content="assets/og-image.png" />
+  <meta property="og:url" content="https://yourusername.github.io/wordlex/" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="WORDLEX — Premium Word Game" />
+  <meta name="twitter:description" content="Guess the 5-letter word in 6 tries." />
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
+
+  <!-- Favicon (inline SVG) -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230a0a0f'/><rect x='4' y='4' width='10' height='10' rx='2' fill='%23d4af37'/><rect x='18' y='4' width='10' height='10' rx='2' fill='%2314532d' opacity='.8'/><rect x='4' y='18' width='10' height='10' rx='2' fill='%23713f12' opacity='.8'/><rect x='18' y='18' width='10' height='10' rx='2' fill='%231e1e2a'/></svg>" />
+
+  <script>
+    // Early boot flag to prevent stale modal flashes before app JS initializes
+    document.documentElement.setAttribute('data-booting', '1');
+  </script>
+
+  <title>WORDLEX — Premium Word Game</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <!-- ═══ TOAST CONTAINER ══════════════════════════════════════════════ -->
+  <div id="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- ═══ HEADER ═══════════════════════════════════════════════════════ -->
+  <header id="header">
+    <div class="header-inner">
+      <!-- Logo -->
+      <a href="#" class="logo" aria-label="WORDLEX Home">
+        <div class="logo-icon">W</div>
+        <span class="logo-text">WORDLEX</span>
+      </a>
+
+      <!-- Timer -->
+      <div id="timer-display" role="timer" aria-label="Time remaining">0:00</div>
+
+      <!-- Actions -->
+  <nav class="header-actions" aria-label="Game controls">
+    <button class="icon-btn top-btn" id="btn-help" title="How to play" aria-label="How to play">HELP</button>
+
+    <button class="icon-btn top-btn" id="btn-hint" title="Use a hint" aria-label="Use hint">HINT</button>
+
+    <button class="icon-btn top-btn" id="btn-stats" title="Statistics" aria-label="View statistics">STATS</button>
+
+    <!-- NEW RESET BUTTON -->
+    <button class="icon-btn top-btn reset-btn" id="btn-reset" title="Restart Game" aria-label="Restart Game">RESET</button>
+
+    <button class="icon-btn top-btn" id="btn-settings" title="Settings" aria-label="Settings">SETTINGS</button>
+
+    <button class="icon-btn top-btn" id="btn-theme" title="Cycle theme" aria-label="Cycle theme presets">THEME</button>
+  </nav>
+    </div>
+  </header>
+
+  <!-- ═══ APP ══════════════════════════════════════════════════════════ -->
+  <main id="app" role="main">
+
+    <!-- Mode badges -->
+    <div id="mode-badge" aria-label="Current game mode"></div>
+
+    <!-- Game board -->
+    <section id="board-container" aria-label="Game board">
+      <div id="board" role="grid" aria-label="Word guessing grid"></div>
+    </section>
+
+    <!-- Hint panel -->
+    <aside id="hint-panel" aria-label="Hint" aria-live="polite">
+      <div class="hint-header">
+        <span class="hint-title">💡 Hint</span>
+        <span class="hint-count" id="hint-count">3 remaining</span>
+      </div>
+      <p class="hint-text" id="hint-text"></p>
+      <button class="hint-use-btn" id="btn-hide-hint" aria-label="Dismiss hint">Dismiss</button>
+    </aside>
+
+    <!-- Keyboard -->
+    <section id="keyboard" aria-label="On-screen keyboard" role="group"></section>
+
+  </main>
+
+  <!-- ═══════════════════════════════════════════════════════════════════
+       MODALS
+       ═══════════════════════════════════════════════════════════════ -->
+
+  <!-- ── HOW TO PLAY ─────────────────────────────────────────────────── -->
+  <div id="help-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="modal">
+      <button class="modal-close" aria-label="Close">✕</button>
+      <h2 class="modal-title" id="help-title">How to Play</h2>
+
+      <div class="how-to-section">
+        <p>Guess the hidden <strong>5-letter word</strong> in <strong>6 attempts</strong>.</p>
+        <p>Each guess must be a valid word. After each guess, the tiles reveal how close you were:</p>
+      </div>
+
+      <div class="modal-divider"></div>
+
+      <!-- Examples -->
+      <div class="how-to-section">
+        <div class="example-row">
+          <div class="example-tile correct">W</div>
+          <div class="example-tile">O</div>
+          <div class="example-tile">R</div>
+          <div class="example-tile">L</div>
+          <div class="example-tile">D</div>
+          <span class="example-label"><strong style="color:var(--correct)">W</strong> is in the correct spot</span>
+        </div>
+        <div class="example-row">
+          <div class="example-tile">L</div>
+          <div class="example-tile present">I</div>
+          <div class="example-tile">G</div>
+          <div class="example-tile">H</div>
+          <div class="example-tile">T</div>
+          <span class="example-label"><strong style="color:var(--present)">I</strong> is in the word, wrong spot</span>
+        </div>
+        <div class="example-row">
+          <div class="example-tile">R</div>
+          <div class="example-tile">O</div>
+          <div class="example-tile absent">G</div>
+          <div class="example-tile">U</div>
+          <div class="example-tile">E</div>
+          <span class="example-label"><strong style="color:var(--absent-text)">G</strong> is not in the word</span>
+        </div>
+      </div>
+
+      <div class="modal-divider"></div>
+
+      <div class="how-to-section">
+        <p>📅 <strong>Daily Mode</strong> — same word for everyone, resets at midnight.</p>
+        <p>🎲 <strong>Random Mode</strong> — new word every game, unlimited plays.</p>
+        <p>💀 <strong>Hard Mode</strong> — revealed hints must be used in subsequent guesses.</p>
+        <p>💡 <strong>Hints</strong> — up to 3 hints available per game (use wisely!).</p>
+        <p>⏱ <strong>Timer Mode</strong> — race against the clock for extra challenge.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STATISTICS ──────────────────────────────────────────────────── -->
+  <div id="stats-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+    <div class="modal">
+      <button class="modal-close" aria-label="Close">✕</button>
+      <h2 class="modal-title" id="stats-title">Statistics</h2>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-value" id="stat-played">0</span>
+          <span class="stat-label">Played</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-value" id="stat-won">0</span>
+          <span class="stat-label">Won</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-value" id="stat-streak">0</span>
+          <span class="stat-label">Streak</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-value" id="stat-max-streak">0</span>
+          <span class="stat-label">Best Streak</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-value" id="stat-accuracy">0%</span>
+          <span class="stat-label">Win Rate</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-value" id="stat-best-guess">—</span>
+          <span class="stat-label">Fewest Guesses</span>
+        </div>
+      </div>
+
+      <div class="modal-divider"></div>
+
+      <!-- Guess distribution -->
+      <div class="distribution">
+        <div class="distribution-title">Guess Distribution</div>
+        <div class="dist-row"><span class="dist-num">1</span><div class="dist-bar-wrap"><div class="dist-bar" id="dist-bar-1" style="width:0">0</div></div></div>
+        <div class="dist-row"><span class="dist-num">2</span><div class="dist-bar-wrap"><div class="dist-bar" id="dist-bar-2" style="width:0">0</div></div></div>
+        <div class="dist-row"><span class="dist-num">3</span><div class="dist-bar-wrap"><div class="dist-bar" id="dist-bar-3" style="width:0">0</div></div></div>
+        <div class="dist-row"><span class="dist-num">4</span><div class="dist-bar-wrap"><div class="dist-bar" id="dist-bar-4" style="width:0">0</div></div></div>
+        <div class="dist-row"><span class="dist-num">5</span><div class="dist-bar-wrap"><div class="dist-bar" id="dist-bar-5" style="width:0">0</div></div></div>
+        <div class="dist-row"><span class="dist-num">6</span><div class="dist-bar-wrap"><div class="dist-bar" id="dist-bar-6" style="width:0">0</div></div></div>
+      </div>
+
+      <button class="btn btn-secondary" id="btn-reset-stats" style="font-size:0.78rem;color:var(--error);border-color:rgba(248,113,113,0.2)">
+        🗑 Reset Statistics
+      </button>
+    </div>
+  </div>
+
+  <!-- ── SETTINGS ────────────────────────────────────────────────────── -->
+  <div id="settings-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal">
+      <button class="modal-close" aria-label="Close">✕</button>
+      <h2 class="modal-title" id="settings-title">Settings</h2>
+
+      <!-- Game Mode -->
+      <div class="settings-section">
+        <div class="settings-section-title">Game Mode</div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-label">Switch Mode</div>
+            <div class="setting-desc">Daily resets at midnight. Random is unlimited.</div>
+          </div>
+          <div class="mode-select">
+            <button class="mode-btn" id="btn-mode-daily">Daily</button>
+            <button class="mode-btn" id="btn-mode-random">Random</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Difficulty -->
+      <div class="settings-section">
+        <div class="settings-section-title">Difficulty</div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-label">Mode</div>
+            <div class="setting-desc">Hard: must reuse revealed hints. Expert: no color feedback.</div>
+          </div>
+          <div class="mode-select">
+            <button class="mode-btn active" data-difficulty="normal">Normal</button>
+            <button class="mode-btn" data-difficulty="hard">Hard</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Timer -->
+      <div class="settings-section">
+        <div class="settings-section-title">Timer Mode</div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-label">Timer</div>
+            <div class="setting-desc">Race against the clock. Applies on next new game.</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="toggle-timer" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-label">Time Limit</div>
+            <div class="setting-desc">Duration for timer mode.</div>
+          </div>
+          <div class="mode-select">
+            <button class="mode-btn active" data-timer="180">3m</button>
+            <button class="mode-btn active" data-timer="300">5m</button>
+            <button class="mode-btn" data-timer="600">10m</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Audio & Misc -->
+      <div class="settings-section">
+        <div class="settings-section-title">Preferences</div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <div class="setting-label">Sound Effects</div>
+            <div class="setting-desc">Keyboard clicks and game sounds.</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="toggle-sound" checked />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Theme -->
+      <div class="settings-section">
+        <div class="settings-section-title">Theme</div>
+        <div class="setting-row">
+            <div class="setting-info">
+            <div class="setting-label">Visual Style</div>
+            <div class="setting-desc">Switch between Light, Black, and Zenith Forest themes.</div>
+          </div>
+          <div class="mode-select theme-select" aria-label="Theme selector">
+            <button class="mode-btn theme-btn" data-theme-choice="light">Light Glass</button>
+            <button class="mode-btn theme-btn" data-theme-choice="black">Black Void</button>
+            <button class="mode-btn theme-btn" data-theme-choice="forest">Zenith Forest</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── RESULT ──────────────────────────────────────────────────────── -->
+  <div id="result-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="result-title-el">
+    <div class="modal">
+      <button class="modal-close" aria-label="Close">✕</button>
+
+      <div class="modal-icon" id="result-icon">🎉</div>
+      <h2 class="result-title text-gold" id="result-title-el">Brilliant!</h2>
+      <p class="result-subtitle" id="result-subtitle">Solved in 3 guesses!</p>
+
+      <!-- Answer reveal -->
+      <div class="result-word">
+        <div class="result-word-label">The word was</div>
+        <div class="result-word-value" id="result-word">WORDY</div>
+      </div>
+
+      <!-- Quick stats -->
+      <div class="result-stats">
+        <div class="result-stat">
+          <span class="result-stat-value" id="result-played">0</span>
+          <span class="result-stat-label">Played</span>
+        </div>
+        <div class="result-stat">
+          <span class="result-stat-value" id="result-won">0</span>
+          <span class="result-stat-label">Won</span>
+        </div>
+        <div class="result-stat">
+          <span class="result-stat-value" id="result-streak">0</span>
+          <span class="result-stat-label">Streak</span>
+        </div>
+        <div class="result-stat">
+          <span class="result-stat-value" id="result-accuracy">0%</span>
+          <span class="result-stat-label">Accuracy</span>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <button class="btn btn-primary" id="btn-share">
+        📤 Share Result
+      </button>
+      <button class="btn btn-secondary" id="btn-new-game">
+        🎲 New Random Game
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══ SCRIPTS ══════════════════════════════════════════════════════ -->
+  <script src="words.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
