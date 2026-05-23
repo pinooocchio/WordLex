@@ -11,7 +11,11 @@ Players have 6 attempts to guess a hidden 5-letter word. The game includes multi
 * Hint system
 * Timer mode
 * Statistics tracking
-* Multiple themes
+* 3 themes:
+
+  * Dark Theme
+  * Bright Theme
+  * Forest Theme
 * Responsive UI
 * Smooth animations
 * PWA support
@@ -21,3 +25,4 @@ Players have 6 attempts to guess a hidden 5-letter word. The game includes multi
 * HTML5
 * CSS3
 * Vanilla JavaScript
+
