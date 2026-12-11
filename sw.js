@@ -3,14 +3,13 @@
  * Enables offline play after first visit.
  */
 
-const CACHE_NAME = 'wordlex-v2';
+const CACHE_NAME = 'wordlex-v3';
 const ASSETS = [
   './',
   './index.html',
   './style.css',
   './script.js',
   './words.js',
-  'https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Space+Mono:wght@400;700&display=swap',
 ];
 
 self.addEventListener('install', e => {

@@ -434,14 +434,28 @@ const UI = {
   highlightCurrentRow() {
     document
       .querySelectorAll(".tile")
-      .forEach((t) => t.classList.remove("current-row"));
+      .forEach((t) => t.classList.remove("current-row", "active-cell"));
     const rowEl = document.querySelector(
       `[data-row-index="${GameState.currentRow}"]`,
     );
-    if (rowEl)
+    if (rowEl) {
       rowEl
         .querySelectorAll(".tile")
         .forEach((t) => t.classList.add("current-row"));
+      this.updateActiveCell();
+    }
+  },
+
+  /** Highlight the next empty tile in the current row */
+  updateActiveCell() {
+    document
+      .querySelectorAll(".tile.active-cell")
+      .forEach((t) => t.classList.remove("active-cell"));
+    if (GameState.gameOver || GameState.currentGuess.length >= 5) return;
+    const tile = document.querySelector(
+      `[data-row="${GameState.currentRow}"][data-col="${GameState.currentGuess.length}"]`,
+    );
+    if (tile) tile.classList.add("active-cell");
   },
 
   /** Render stats panel */
@@ -549,7 +563,11 @@ function buildKeyboard() {
     keys.forEach((k) => {
       const btn = document.createElement("button");
       btn.className = "key" + (k.length > 1 ? " wide" : "");
-      btn.textContent = k;
+      if (k === "⌫") {
+        btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>`;
+      } else {
+        btn.textContent = k;
+      }
       btn.setAttribute("data-key", k);
       btn.setAttribute("aria-label", k === "⌫" ? "Delete" : k);
       btn.addEventListener("click", () => handleKeyInput(k));
@@ -697,6 +715,7 @@ function addLetter(letter) {
   GameState.currentGuess += letter;
   const col = GameState.currentGuess.length - 1;
   UI.setTile(GameState.currentRow, col, letter);
+  UI.updateActiveCell();
   Audio.play("type");
 
   // Animate key
@@ -721,6 +740,7 @@ function deleteLetter() {
   const col = GameState.currentGuess.length - 1;
   GameState.currentGuess = GameState.currentGuess.slice(0, -1);
   UI.clearTile(GameState.currentRow, col);
+  UI.updateActiveCell();
   Audio.play("delete");
 }
 
@@ -917,7 +937,7 @@ function restoreProgress(saved) {
 /* ═══════════════════════════════════════════════════════════
    THEME
    ══════════════════════════════════════════════════════════ */
-const THEME_ORDER = ["light", "black", "forest"];
+const THEME_ORDER = ["light"];
 
 function syncThemeUI(theme) {
   document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
@@ -925,35 +945,14 @@ function syncThemeUI(theme) {
   });
 }
 
-function setTheme(theme) {
-  const resolvedTheme = THEME_ORDER.includes(theme) ? theme : "light";
+function setTheme() {
+  const resolvedTheme = "light";
   GameState.theme = resolvedTheme;
   document.documentElement.setAttribute("data-theme", resolvedTheme);
 
-  const themeIcon = document.getElementById("theme-icon");
-  if (themeIcon) {
-    themeIcon.textContent =
-      resolvedTheme === "light"
-        ? "✦"
-        : resolvedTheme === "black"
-          ? "⬛"
-          : resolvedTheme === "forest"
-            ? "🌲"
-            : "✦";
-  }
-
   const themeColor = document.querySelector('meta[name="theme-color"]');
   if (themeColor) {
-    themeColor.setAttribute(
-      "content",
-      resolvedTheme === "light"
-        ? "#f8fafc"
-        : resolvedTheme === "black"
-          ? "#000000"
-          : resolvedTheme === "forest"
-            ? "#151a16"
-            : "#f8fafc",
-    );
+    themeColor.setAttribute("content", "#fafafa");
   }
 
   const s = Settings.load();
@@ -963,9 +962,7 @@ function setTheme(theme) {
 }
 
 function toggleTheme() {
-  const currentIndex = THEME_ORDER.indexOf(GameState.theme);
-  const nextTheme = THEME_ORDER[(currentIndex + 1) % THEME_ORDER.length] || "light";
-  setTheme(nextTheme);
+  setTheme("light");
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -989,6 +986,11 @@ function updateModeBadges() {
   if (GameState.difficulty === "hard") addBadge("💀 Hard Mode", "badge-hard");
   if (GameState.timerMode)
     addBadge(`⏱ ${GameState.timerSeconds / 60}min`, "badge-timed");
+
+  const dailyBtn = document.getElementById("btn-mode-daily");
+  const randomBtn = document.getElementById("btn-mode-random");
+  if (dailyBtn) dailyBtn.classList.toggle("active", GameState.dailyMode);
+  if (randomBtn) randomBtn.classList.toggle("active", !GameState.dailyMode);
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -1083,8 +1085,9 @@ function initEvents() {
     else if (/^[A-Z]$/.test(key)) handleKeyInput(key);
   });
 
-  // Theme toggle
-  document.getElementById("btn-theme").addEventListener("click", toggleTheme);
+  // Theme toggle (if present)
+  const themeBtn = document.getElementById("btn-theme");
+  if (themeBtn) themeBtn.addEventListener("click", toggleTheme);
 
   document.querySelectorAll("[data-theme-choice]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -1302,8 +1305,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Load saved settings
   const savedSettings = Settings.load();
-  GameState.theme = savedSettings.theme || "light";
-  setTheme(GameState.theme);
+  GameState.theme = "light";
+  setTheme("light");
   applySettings(savedSettings);
 
   // Build UI
